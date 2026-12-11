@@ -1,1 +1,899 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LRZ BEAST TOOLS</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&family=JetBrains+Mono:wght@400;600;700&display=swap');
 
+:root {
+    --bg: #000005;
+    --red: #ff0000;
+    --red2: #ff3333;
+    --red3: #cc0000;
+    --neon: 0 0 7px #ff0000, 0 0 21px #ff0000, 0 0 42px #ff0000;
+    --neon2: 0 0 5px #ff0000, 0 0 15px rgba(255,0,0,0.5);
+    --card: rgba(0,0,8,0.92);
+    --border: rgba(255,0,0,0.25);
+    --border2: rgba(255,0,0,0.6);
+    --text: #f0f0f0;
+    --text2: #666;
+    --green: #00ff41;
+    --cyan: #00ffff;
+    --blue: #0088ff;
+    --yellow: #ffaa00;
+    --code-bg: #000008;
+}
+
+* { box-sizing: border-box; margin:0; padding:0; }
+
+body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Cairo', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+    position: relative;
+}
+
+/* ══ MATRIX CANVAS ══ */
+#matrix-canvas {
+    position: fixed; inset: 0;
+    z-index: 0; opacity: 0.18;
+    pointer-events: none;
+}
+
+/* ══ SCAN LINE ══ */
+body::after {
+    content: '';
+    position: fixed; inset: 0;
+    background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.05) 2px, rgba(0,0,0,0.05) 4px);
+    pointer-events: none; z-index: 1;
+    animation: scan 8s linear infinite;
+}
+@keyframes scan {
+    0%   { background-position: 0 0; }
+    100% { background-position: 0 100vh; }
+}
+
+/* ══ KEY GATE ══ */
+#key-gate {
+    position: fixed; inset: 0; z-index: 9999;
+    background: rgba(0,0,5,0.97);
+    display: flex; align-items: center; justify-content: center;
+    padding: 20px;
+}
+.gate-box {
+    background: rgba(0,0,10,0.98);
+    border: 1px solid var(--red);
+    border-radius: 4px;
+    padding: 40px 36px;
+    max-width: 420px; width: 100%;
+    text-align: center;
+    box-shadow: var(--neon), inset 0 0 60px rgba(255,0,0,0.04);
+    animation: gateIn 0.5s ease;
+    position: relative;
+    overflow: hidden;
+}
+.gate-box::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--red), transparent);
+    animation: gateLine 2s linear infinite;
+}
+@keyframes gateLine { 0%{transform:translateX(-100%)} 100%{transform:translateX(100%)} }
+@keyframes gateIn { from{opacity:0;transform:scale(0.9) translateY(20px)} to{opacity:1;transform:scale(1) translateY(0)} }
+
+.gate-skull { font-size: 52px; margin-bottom: 10px; filter: drop-shadow(0 0 16px rgba(255,0,0,1)); animation: pulse 2s ease infinite; }
+@keyframes pulse { 0%,100%{filter:drop-shadow(0 0 16px rgba(255,0,0,1))} 50%{filter:drop-shadow(0 0 30px rgba(255,0,0,1))} }
+
+.gate-logo {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 26px; font-weight: 700;
+    color: var(--red); text-shadow: var(--neon);
+    letter-spacing: 6px; margin-bottom: 4px;
+}
+.gate-sub { font-size: 11px; color: var(--text2); font-family: 'JetBrains Mono', monospace; letter-spacing: 2px; margin-bottom: 28px; }
+.gate-label { font-size: 11px; color: var(--text2); text-align: right; margin-bottom: 4px; font-family: 'JetBrains Mono', monospace; }
+.gate-input {
+    background: rgba(255,0,0,0.04);
+    border: 1px solid rgba(255,0,0,0.4);
+    border-radius: 3px;
+    padding: 13px 16px;
+    color: var(--red2);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 14px; width: 100%;
+    text-align: left; letter-spacing: 2px;
+    margin-bottom: 10px;
+    transition: all 0.2s;
+}
+.gate-input:focus { outline: none; border-color: var(--red); box-shadow: var(--neon2); background: rgba(255,0,0,0.07); }
+.gate-btn {
+    width: 100%; padding: 13px;
+    background: transparent;
+    border: 1px solid var(--red);
+    border-radius: 3px;
+    color: var(--red); font-family: 'JetBrains Mono', monospace;
+    font-weight: 700; font-size: 14px; letter-spacing: 3px;
+    cursor: pointer; transition: all 0.2s;
+    text-shadow: var(--neon2); box-shadow: var(--neon2);
+    margin-bottom: 8px;
+}
+.gate-btn:hover { background: rgba(255,0,0,0.1); box-shadow: var(--neon); }
+.gate-err { color: var(--red2); font-size: 11px; min-height: 16px; font-family: 'JetBrains Mono', monospace; text-shadow: 0 0 8px rgba(255,0,0,0.8); }
+.gate-hint { font-size: 10px; color: var(--text2); margin-top: 10px; font-family: 'JetBrains Mono', monospace; }
+
+/* ══ HEADER ══ */
+.header {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(0,0,5,0.95);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid rgba(255,0,0,0.3);
+    box-shadow: 0 1px 20px rgba(255,0,0,0.15), var(--neon2);
+    padding: 0 20px; height: 56px;
+    display: flex; align-items: center; justify-content: space-between;
+}
+.hlogo {
+    display: flex; align-items: center; gap: 10px;
+    font-family: 'JetBrains Mono', monospace;
+}
+.hlogo-skull { font-size: 22px; filter: drop-shadow(0 0 8px rgba(255,0,0,0.9)); }
+.hlogo-text { font-size: 20px; font-weight: 700; color: var(--red); text-shadow: var(--neon); letter-spacing: 4px; }
+.hlogo-ver { font-size: 9px; color: var(--text2); border: 1px solid rgba(255,0,0,0.3); padding: 2px 6px; border-radius: 2px; letter-spacing: 2px; }
+.hright { display:flex; align-items:center; gap:8px; }
+.key-pill {
+    display:flex; align-items:center; gap:5px;
+    padding: 5px 11px;
+    background: rgba(255,0,0,0.06);
+    border: 1px solid rgba(255,0,0,0.3);
+    border-radius: 20px;
+    font-size: 10px; color: var(--text2);
+    font-family: 'JetBrains Mono', monospace;
+    cursor: pointer; transition: all 0.2s;
+}
+.key-pill:hover { border-color: var(--red); color: var(--red2); }
+.key-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); box-shadow: 0 0 6px var(--green); animation: blink 2s ease infinite; }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+/* ══ MAIN ══ */
+.main { position:relative; z-index:2; padding:18px; max-width:1500px; margin:0 auto; }
+
+/* ══ GRID ══ */
+.top-grid { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+@media(max-width:860px){.top-grid{grid-template-columns:1fr;}}
+
+/* ══ PANEL ══ */
+.panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    display:flex; flex-direction:column;
+    min-height:520px;
+    box-shadow: 0 0 30px rgba(0,0,0,0.8), inset 0 0 60px rgba(255,0,0,0.02);
+    transition: border-color 0.3s, box-shadow 0.3s;
+    position: relative; overflow: hidden;
+}
+.panel::before {
+    content:'';
+    position:absolute; top:0; left:0; right:0; height:1px;
+    background: linear-gradient(90deg, transparent, var(--red), transparent);
+    opacity: 0.6;
+}
+.panel:hover { border-color: rgba(255,0,0,0.5); box-shadow: 0 0 40px rgba(255,0,0,0.08), inset 0 0 60px rgba(255,0,0,0.03); }
+
+.p-header {
+    padding: 12px 16px;
+    border-bottom: 1px solid rgba(255,0,0,0.15);
+    background: rgba(255,0,0,0.03);
+    display:flex; align-items:center; gap:8px;
+    font-family: 'JetBrains Mono', monospace;
+}
+.p-icon { font-size:16px; filter:drop-shadow(0 0 6px rgba(255,0,0,0.8)); }
+.p-title { font-size:12px; font-weight:700; color:var(--red2); text-shadow:var(--neon2); letter-spacing:2px; }
+.p-body { flex:1; padding:16px; display:flex; flex-direction:column; gap:11px; overflow:hidden; }
+
+/* ══ INPUTS ══ */
+.lbl { font-size:10px; font-weight:700; color:var(--text2); text-transform:uppercase; letter-spacing:1px; display:block; margin-bottom:4px; font-family:'JetBrains Mono',monospace; }
+.inp {
+    background: rgba(255,0,0,0.04);
+    border: 1px solid rgba(255,0,0,0.25);
+    border-radius: 3px;
+    padding: 9px 12px;
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px; width: 100%;
+    transition: all 0.2s; resize:none;
+}
+.inp:focus { outline:none; border-color:var(--red); box-shadow:var(--neon2); background:rgba(255,0,0,0.07); }
+.inp::placeholder { color:rgba(255,255,255,0.12); }
+
+/* ══ BUTTONS ══ */
+.btn {
+    padding: 9px 14px; border-radius:3px; border:none;
+    font-family:'JetBrains Mono',monospace;
+    font-weight:700; font-size:11px; letter-spacing:1px;
+    cursor:pointer; transition:all 0.2s;
+    display:inline-flex; align-items:center; justify-content:center; gap:5px;
+    white-space:nowrap;
+}
+.btn-r { background:transparent; border:1px solid var(--red); color:var(--red2); text-shadow:var(--neon2); box-shadow:var(--neon2); }
+.btn-r:hover { background:rgba(255,0,0,0.1); box-shadow:var(--neon); }
+.btn-g { background:transparent; border:1px solid rgba(0,255,65,0.5); color:var(--green); }
+.btn-g:hover { background:rgba(0,255,65,0.08); box-shadow:0 0 10px rgba(0,255,65,0.3); }
+.btn-s { background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.1); color:var(--text2); }
+.btn-s:hover { background:rgba(255,255,255,0.07); color:var(--text); }
+.btn-sm { padding:5px 10px; font-size:10px; }
+.btn:disabled { opacity:0.3; cursor:not-allowed; }
+
+/* ══ CHAT ══ */
+.chat-msgs {
+    flex:1; overflow-y:auto;
+    display:flex; flex-direction:column; gap:9px;
+    padding:2px; min-height:260px; max-height:380px;
+}
+.chat-msgs::-webkit-scrollbar{width:3px;}
+.chat-msgs::-webkit-scrollbar-thumb{background:rgba(255,0,0,0.3);border-radius:4px;}
+
+.msg { max-width:88%; display:flex; gap:7px; align-items:flex-start; }
+.msg.user { align-self:flex-end; flex-direction:row-reverse; }
+.msg.bot  { align-self:flex-start; }
+.m-av {
+    width:26px; height:26px; border-radius:3px; flex-shrink:0;
+    display:flex; align-items:center; justify-content:center; font-size:13px;
+}
+.msg.user .m-av { background:rgba(255,0,0,0.1); border:1px solid rgba(255,0,0,0.4); box-shadow:0 0 8px rgba(255,0,0,0.3); }
+.msg.bot  .m-av { background:rgba(0,255,65,0.08); border:1px solid rgba(0,255,65,0.3); box-shadow:0 0 8px rgba(0,255,65,0.2); }
+.m-bub {
+    padding:9px 12px; border-radius:3px;
+    font-size:12px; line-height:1.7;
+    font-family:'Cairo',sans-serif;
+}
+.msg.user .m-bub { background:rgba(255,0,0,0.08); border:1px solid rgba(255,0,0,0.25); border-radius:3px 0 3px 3px; }
+.msg.bot  .m-bub { background:rgba(0,255,65,0.04); border:1px solid rgba(0,255,65,0.1); border-radius:0 3px 3px 3px; }
+
+.chat-bottom { border-top:1px solid rgba(255,0,0,0.12); padding-top:11px; display:flex; flex-direction:column; gap:7px; }
+.chat-row { display:flex; gap:7px; align-items:flex-end; }
+.chat-ta {
+    flex:1; background:rgba(255,0,0,0.03);
+    border:1px solid rgba(255,0,0,0.2);
+    border-radius:3px; padding:9px 12px;
+    color:var(--text); font-family:'Cairo',sans-serif;
+    font-size:12px; resize:none; min-height:40px; max-height:100px;
+    transition:all 0.2s;
+}
+.chat-ta:focus { outline:none; border-color:var(--red); box-shadow:var(--neon2); }
+.attach-chips { display:flex; gap:5px; flex-wrap:wrap; }
+.chip { background:rgba(255,0,0,0.08); border:1px solid rgba(255,0,0,0.3); border-radius:20px; padding:3px 9px; font-size:10px; color:var(--red2); display:flex; align-items:center; gap:3px; font-family:'JetBrains Mono',monospace; }
+.chip .rm { cursor:pointer; opacity:0.6; } .chip .rm:hover { opacity:1; }
+
+/* ══ CODE BLOCKS ══ */
+.code-blk { background:var(--code-bg); border:1px solid rgba(0,255,65,0.15); border-radius:3px; overflow:hidden; margin:6px 0; }
+.code-hdr { display:flex; align-items:center; justify-content:space-between; padding:6px 11px; background:rgba(0,255,65,0.04); border-bottom:1px solid rgba(0,255,65,0.1); }
+.code-lang { font-size:10px; color:var(--green); font-family:'JetBrains Mono',monospace; text-shadow:0 0 6px rgba(0,255,65,0.5); }
+.code-acts { display:flex; gap:5px; }
+.code-pre { padding:11px; overflow-x:auto; font-family:'JetBrains Mono',monospace; font-size:11px; line-height:1.65; color:#a8ff78; max-height:260px; white-space:pre-wrap; word-break:break-all; }
+
+/* ══ IMAGE SECTION ══ */
+.img-result { border:1px solid rgba(255,0,0,0.3); border-radius:3px; overflow:hidden; margin-top:6px; }
+.img-result img { width:100%; display:block; }
+
+/* ══ UNPACK ══ */
+.u-url-row { display:flex; gap:8px; }
+.u-url-row .inp { flex:1; }
+.u-results { flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:7px; }
+.u-results::-webkit-scrollbar{width:3px;}
+.u-results::-webkit-scrollbar-thumb{background:rgba(255,0,0,0.3);border-radius:4px;}
+
+.r-card { background:rgba(255,0,0,0.02); border:1px solid rgba(255,0,0,0.15); border-radius:3px; overflow:hidden; transition:border-color 0.2s; }
+.r-card:hover{border-color:rgba(255,0,0,0.35);}
+.r-hdr { padding:8px 12px; display:flex; align-items:center; justify-content:space-between; cursor:pointer; background:rgba(255,0,0,0.03); }
+.r-title { font-size:11px; font-weight:700; color:var(--text2); display:flex; align-items:center; gap:5px; font-family:'JetBrains Mono',monospace; }
+.rbdg { border-radius:20px; padding:1px 7px; font-size:9px; font-weight:700; font-family:'JetBrains Mono',monospace; }
+.rbdg-r { background:rgba(255,0,0,0.2); color:var(--red2); border:1px solid rgba(255,0,0,0.4); }
+.rbdg-g { background:rgba(0,255,65,0.1); color:var(--green); border:1px solid rgba(0,255,65,0.3); }
+.rbdg-b { background:rgba(0,136,255,0.1); color:var(--blue); border:1px solid rgba(0,136,255,0.3); }
+.r-body { padding:9px 12px; display:none; }
+.r-body.open { display:block; }
+.r-item { padding:4px 7px; border-radius:2px; font-size:10px; font-family:'JetBrains Mono',monospace; color:var(--text2); background:rgba(255,255,255,0.02); margin-bottom:3px; word-break:break-all; cursor:pointer; transition:background 0.15s; }
+.r-item:hover{background:rgba(255,255,255,0.06);color:#fff;}
+.r-item.wh{color:#f97316;}.r-item.sc{color:var(--red2);}.r-item.ap{color:var(--blue);}
+
+.dl-box { background:rgba(0,255,65,0.05); border:1px solid rgba(0,255,65,0.25); border-radius:3px; padding:11px; display:flex; align-items:center; justify-content:space-between; gap:8px; box-shadow:0 0 12px rgba(0,255,65,0.08); }
+.dl-name { font-size:11px; color:var(--green); display:flex; align-items:center; gap:6px; font-family:'JetBrains Mono',monospace; }
+
+/* ══ STATUS ══ */
+.sbar { display:flex; align-items:center; gap:7px; padding:7px 11px; border-radius:3px; font-size:11px; font-family:'JetBrains Mono',monospace; }
+.sbar.load{background:rgba(0,136,255,0.07);border:1px solid rgba(0,136,255,0.3);color:var(--blue);}
+.sbar.err {background:rgba(255,0,0,0.07);border:1px solid var(--border2);color:var(--red2);box-shadow:0 0 10px rgba(255,0,0,0.1);}
+.sbar.ok  {background:rgba(0,255,65,0.06);border:1px solid rgba(0,255,65,0.3);color:var(--green);}
+.sbar.bl  {background:rgba(255,0,0,0.12);border:1px solid var(--red);color:var(--red2);box-shadow:var(--neon2);}
+
+/* ══ ADMIN PANEL ══ */
+#admin-panel {
+    position:fixed; inset:0; z-index:998;
+    background:rgba(0,0,0,0.92);
+    display:none; align-items:center; justify-content:center; padding:20px;
+}
+.adm-box {
+    background:rgba(0,0,8,0.99);
+    border:1px solid var(--red);
+    border-radius:4px; padding:24px;
+    max-width:560px; width:100%;
+    box-shadow:var(--neon);
+    max-height:90vh; overflow-y:auto;
+}
+.adm-title { font-size:14px; font-weight:700; color:var(--red2); margin-bottom:16px; text-shadow:var(--neon2); font-family:'JetBrains Mono',monospace; letter-spacing:2px; }
+.adm-sec { margin-bottom:16px; }
+.adm-sec-title { font-size:10px; font-weight:700; color:var(--text2); text-transform:uppercase; letter-spacing:1px; margin-bottom:8px; border-bottom:1px solid rgba(255,0,0,0.15); padding-bottom:5px; font-family:'JetBrains Mono',monospace; }
+.k-row { display:flex; align-items:center; justify-content:space-between; padding:7px 9px; border-radius:3px; background:rgba(255,0,0,0.03); border:1px solid rgba(255,0,0,0.12); margin-bottom:5px; gap:7px; }
+.k-txt { font-family:'JetBrains Mono',monospace; font-size:10px; color:var(--text2); flex:1; word-break:break-all; }
+.k-meta { font-size:9px; color:var(--text2); flex-shrink:0; }
+
+/* ══ SPINNER ══ */
+.spin { width:12px; height:12px; border:2px solid currentColor; border-top-color:transparent; border-radius:50%; animation:spin 0.7s linear infinite; flex-shrink:0; }
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ══ TYPING ══ */
+.typing { display:flex; gap:4px; align-items:center; }
+.typing span { width:5px; height:5px; background:var(--green); border-radius:50%; animation:typ 1s infinite; box-shadow:0 0 5px var(--green); }
+.typing span:nth-child(2){animation-delay:0.15s;}
+.typing span:nth-child(3){animation-delay:0.3s;}
+@keyframes typ{0%,80%,100%{transform:scale(0.5);opacity:0.3}40%{transform:scale(1);opacity:1}}
+
+/* ══ TOAST ══ */
+.tc{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:9998;display:flex;flex-direction:column;gap:6px;align-items:center;}
+.toast{padding:8px 16px;border-radius:3px;font-size:11px;font-weight:700;color:#fff;animation:tIn 0.3s ease;font-family:'JetBrains Mono',monospace;letter-spacing:1px;}
+.toast.s{background:rgba(0,255,65,0.9);box-shadow:0 0 15px rgba(0,255,65,0.4);}
+.toast.e{background:rgba(255,0,0,0.9);box-shadow:var(--neon);}
+.toast.i{background:rgba(0,136,255,0.9);}
+@keyframes tIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+/* ══ STATS ROW ══ */
+.stats-row{display:flex;gap:5px;flex-wrap:wrap;}
+
+::-webkit-scrollbar{width:3px;height:3px;}
+::-webkit-scrollbar-thumb{background:rgba(255,0,0,0.3);border-radius:4px;}
+
+/* ══ TAB SWITCHER ══ */
+.tabs { display:flex; gap:0; border-bottom:1px solid rgba(255,0,0,0.15); margin-bottom:11px; }
+.tab { padding:7px 14px; font-size:10px; font-weight:700; letter-spacing:1px; cursor:pointer; color:var(--text2); font-family:'JetBrains Mono',monospace; border-bottom:2px solid transparent; transition:all 0.2s; }
+.tab.active { color:var(--red2); border-bottom-color:var(--red); text-shadow:var(--neon2); }
+.tab:hover:not(.active) { color:var(--text); }
+.tab-panel { display:none; flex:1; flex-direction:column; gap:11px; }
+.tab-panel.active { display:flex; }
+</style>
+</head>
+<body>
+
+<canvas id="matrix-canvas"></canvas>
+
+<!-- KEY GATE -->
+<div id="key-gate">
+    <div class="gate-box">
+        <div class="gate-skull">💀</div>
+        <div class="gate-logo">LRZ TOOLS</div>
+        <div class="gate-sub">// BEAST EDITION v2.0 //</div>
+        <div class="gate-label">ACCESS_KEY:</div>
+        <input class="gate-input" id="g-key" type="password" placeholder="LRZ-XXX-XXXXXXXXXXXX" onkeydown="if(event.key==='Enter')verifyKey()">
+        <div class="gate-err" id="g-err"></div>
+        <button class="gate-btn" onclick="verifyKey()">[ ENTER SYSTEM ]</button>
+        <div class="gate-hint">// Contact admin for access key</div>
+    </div>
+</div>
+
+<!-- ADMIN PANEL -->
+<div id="admin-panel">
+    <div class="adm-box">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+            <div class="adm-title">// ADMIN PANEL //</div>
+            <button class="btn btn-s btn-sm" onclick="closeAdmin()">[ X ]</button>
+        </div>
+        <div class="adm-sec">
+            <div class="adm-sec-title">ADMIN_KEY</div>
+            <input class="inp" id="a-key" type="password" placeholder="beast-ai-web">
+        </div>
+        <div class="adm-sec">
+            <div class="adm-sec-title">GENERATE KEYS</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:9px;">
+                <div>
+                    <div class="lbl">TYPE</div>
+                    <select class="inp" id="k-type" style="padding:8px 11px;">
+                        <option value="standard">STANDARD</option>
+                        <option value="vip">VIP</option>
+                        <option value="trial">TRIAL</option>
+                    </select>
+                </div>
+                <div>
+                    <div class="lbl">DURATION (days)</div>
+                    <div style="display:flex;align-items:center;gap:5px;">
+                        <input class="inp" id="k-days" type="number" value="30" style="flex:1;">
+                        <label style="display:flex;align-items:center;gap:3px;font-size:10px;color:var(--text2);cursor:pointer;white-space:nowrap;font-family:'JetBrains Mono',monospace;">
+                            <input type="checkbox" id="k-days-ul" onchange="toggleUL('days')" style="accent-color:var(--red);width:13px;height:13px;">∞
+                        </label>
+                    </div>
+                </div>
+                <div>
+                    <div class="lbl">LABEL</div>
+                    <input class="inp" id="k-label" placeholder="optional label">
+                </div>
+                <div>
+                    <div class="lbl">MAX USAGE</div>
+                    <div style="display:flex;align-items:center;gap:5px;">
+                        <input class="inp" id="k-mu" type="number" value="1000" style="flex:1;">
+                        <label style="display:flex;align-items:center;gap:3px;font-size:10px;color:var(--text2);cursor:pointer;white-space:nowrap;font-family:'JetBrains Mono',monospace;">
+                            <input type="checkbox" id="k-mu-ul" onchange="toggleUL('mu')" style="accent-color:var(--red);width:13px;height:13px;">∞
+                        </label>
+                    </div>
+                </div>
+                <div>
+                    <div class="lbl">COUNT</div>
+                    <input class="inp" id="k-cnt" type="number" value="1" min="1" max="50">
+                </div>
+            </div>
+            <button class="btn btn-r" onclick="genKeys()" style="width:100%;">[ GENERATE ]</button>
+        </div>
+        <div class="adm-sec">
+            <div class="adm-sec-title">KEYS LIST</div>
+            <button class="btn btn-s btn-sm" onclick="listKeys()" style="margin-bottom:8px;">[ REFRESH ]</button>
+            <div id="a-keys" style="display:flex;flex-direction:column;gap:5px;max-height:200px;overflow-y:auto;"></div>
+        </div>
+        <div class="adm-sec">
+            <div class="adm-sec-title">BLACKLIST</div>
+            <div style="display:flex;gap:7px;margin-bottom:7px;">
+                <input class="inp" id="bl-domain" placeholder="domain.com أو رابط كامل" style="flex:1;">
+                <button class="btn btn-r btn-sm" onclick="blAdd()">[ ADD ]</button>
+            </div>
+            <button class="btn btn-s btn-sm" onclick="listBL()" style="margin-bottom:7px;">[ REFRESH LIST ]</button>
+            <div id="a-bl" style="display:flex;flex-direction:column;gap:4px;max-height:150px;overflow-y:auto;"></div>
+        </div>
+    </div>
+</div>
+
+<!-- HEADER -->
+<div class="header" id="main-hdr" style="display:none;">
+    <div class="hlogo">
+        <span class="hlogo-skull">💀</span>
+        <span class="hlogo-text">LRZ</span>
+        <span class="hlogo-ver">BEAST v2</span>
+    </div>
+    <div class="hright">
+        <div class="key-pill" id="k-pill"><div class="key-dot"></div><span id="k-pill-txt">...</span></div>
+        <button class="btn btn-s btn-sm" onclick="openAdmin()" title="Admin">⚙</button>
+    </div>
+</div>
+
+<!-- MAIN -->
+<div class="main" id="main-cnt" style="display:none;">
+    <div class="top-grid">
+
+        <!-- UNPACK PANEL -->
+        <div class="panel">
+            <div class="p-header">
+                <span class="p-icon">🔍</span>
+                <span class="p-title">SITE_UNPACK.exe</span>
+            </div>
+            <div class="p-body">
+                <div class="u-url-row">
+                    <input class="inp" id="u-url" placeholder="https://target.com" type="url">
+                    <button class="btn btn-r" id="u-btn" onclick="runUnpack()">[ SCAN ]</button>
+                </div>
+                <div id="u-status" style="display:none;"></div>
+                <div class="u-results" id="u-results"></div>
+            </div>
+        </div>
+
+        <!-- AI PANEL -->
+        <div class="panel">
+            <div class="p-header">
+                <span class="p-icon">🤖</span>
+                <span class="p-title">BEAST_AI.exe</span>
+            </div>
+            <div class="p-body" style="padding-bottom:13px;">
+                <!-- TABS -->
+                <div class="tabs">
+                    <div class="tab active" onclick="switchAiTab('chat',this)">CHAT</div>
+                    <div class="tab" onclick="switchAiTab('img',this)">IMAGE_GEN</div>
+                </div>
+                <!-- CHAT TAB -->
+                <div class="tab-panel active" id="tab-chat">
+                    <div class="chat-msgs" id="chat-msgs">
+                        <div class="msg bot">
+                            <div class="m-av">🤖</div>
+                            <div class="m-bub" style="color:var(--green);">
+                                <strong style="color:var(--red2);text-shadow:var(--neon2);">BEAST_AI</strong> online.<br>
+                                <span style="color:var(--text2);font-size:11px;">// No limits. No censorship. Full power. //</span><br>
+                                اطلب: سكريبت Roblox، أدوات Discord، ثغرات، كود كامل.
+                            </div>
+                        </div>
+                    </div>
+                    <div class="chat-bottom">
+                        <div class="attach-chips" id="a-chips"></div>
+                        <div class="chat-row">
+                            <label class="btn btn-s btn-sm" title="attach" style="cursor:pointer;">📎<input type="file" id="f-inp" multiple style="display:none;" onchange="handleF(this)"></label>
+                            <textarea class="chat-ta" id="c-inp" placeholder="Enter = إرسال، Shift+Enter = سطر جديد..." rows="1" onkeydown="cKey(event)" oninput="aResize(this)"></textarea>
+                            <button class="btn btn-r btn-sm" id="s-btn" onclick="sendMsg()">▶</button>
+                        </div>
+                    </div>
+                </div>
+                <!-- IMAGE GEN TAB -->
+                <div class="tab-panel" id="tab-img">
+                    <div class="inp-grp">
+                        <div class="lbl">PROMPT // وصف الصورة</div>
+                        <textarea class="inp" id="img-prompt" rows="3" placeholder="a hacker in dark room, red neon lights, cyberpunk..."></textarea>
+                    </div>
+                    <button class="btn btn-r" onclick="genImage()">[ GENERATE IMAGE ]</button>
+                    <div id="img-status" style="display:none;"></div>
+                    <div id="img-result"></div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<div class="tc" id="tc"></div>
+
+<script>
+(function(){
+    const c = document.getElementById('matrix-canvas');
+    const ctx = c.getContext('2d');
+    const chars = '0123456789ABCDEF><{}[]()=+-*/\\|@#$%^&!?ROBLOX_DISCORD_HACK_LRZ_BEAST_SQL_XSS_RCE_CVE';
+    const colors = ['#ff0000','#ff3300','#cc0000','#ff6600','#ff0033','#ff4444','#aa0000'];
+    let cols, drops;
+
+    function resize(){
+        c.width  = window.innerWidth;
+        c.height = window.innerHeight;
+        cols = Math.floor(c.width / 16);
+        drops = new Array(cols).fill(0).map(() => Math.random() * -50);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    function draw(){
+        ctx.fillStyle = 'rgba(0,0,5,0.05)';
+        ctx.fillRect(0, 0, c.width, c.height);
+        ctx.font = '14px JetBrains Mono, monospace';
+        for(let i=0;i<cols;i++){
+            const ch = chars[Math.floor(Math.random()*chars.length)];
+            const col = colors[Math.floor(Math.random()*colors.length)];
+            ctx.fillStyle = col;
+            ctx.shadowColor = col;
+            ctx.shadowBlur = 8;
+            ctx.fillText(ch, i*16, drops[i]*16);
+            ctx.shadowBlur = 0;
+            if(drops[i]*16 > c.height && Math.random() > 0.975) drops[i] = 0;
+            drops[i]++;
+        }
+    }
+    setInterval(draw, 55);
+})();
+
+let AUTH_KEY = '';
+let chatHistory = [];
+let attachedFiles = [];
+let isChatLoading = false;
+
+function toast(msg, type='i', dur=2600){
+    const c=document.getElementById('tc');
+    const t=document.createElement('div');
+    t.className='toast '+type; t.textContent=msg;
+    c.appendChild(t);
+    setTimeout(()=>{t.style.opacity='0';t.style.transition='0.3s';setTimeout(()=>t.remove(),300);},dur);
+}
+
+async function verifyKey(){
+    const key = document.getElementById('g-key').value.trim();
+    const errEl = document.getElementById('g-err');
+    if(!key){errEl.textContent='// ERROR: KEY_REQUIRED';return;}
+    errEl.textContent='// VALIDATING...';
+    try{
+        const r = await fetch('/api/key/validate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key})});
+        const d = await r.json();
+        if(d.ok){
+            AUTH_KEY=key; localStorage.setItem('lrz_k',key);
+            document.getElementById('key-gate').style.display='none';
+            document.getElementById('main-hdr').style.display='flex';
+            document.getElementById('main-cnt').style.display='block';
+            document.getElementById('k-pill-txt').textContent=(d.type||'KEY').toUpperCase()+' · '+(d.remaining||'∞');
+        } else {
+            errEl.textContent='// ERROR: '+d.message;
+        }
+    } catch { errEl.textContent='// ERROR: CONNECTION_FAILED'; }
+}
+
+window.addEventListener('load',()=>{
+    const s=localStorage.getItem('lrz_k');
+    if(s){document.getElementById('g-key').value=s;verifyKey();}
+});
+
+function openAdmin(){document.getElementById('admin-panel').style.display='flex';}
+function closeAdmin(){document.getElementById('admin-panel').style.display='none';}
+
+function toggleUL(f){
+    const ulId = f==='days'?'k-days-ul':'k-mu-ul';
+    const inpId = f==='days'?'k-days':'k-mu';
+    const cb = document.getElementById(ulId);
+    const inp = document.getElementById(inpId);
+    inp.disabled=cb.checked; inp.style.opacity=cb.checked?'0.3':'1';
+    if(cb.checked){inp.dataset.p=inp.value;inp.value='∞';}
+    else{inp.value=inp.dataset.p||(f==='days'?'30':'1000');}
+}
+
+async function genKeys(){
+    const aKey=document.getElementById('a-key').value.trim();
+    const type=document.getElementById('k-type').value;
+    const label=document.getElementById('k-label').value;
+    const cnt=document.getElementById('k-cnt').value;
+    const dUL=document.getElementById('k-days-ul').checked;
+    const muUL=document.getElementById('k-mu-ul').checked;
+    const days=dUL?'-1':document.getElementById('k-days').value;
+    const maxUsage=muUL?'-1':document.getElementById('k-mu').value;
+    if(!aKey){toast('أدخل Admin Key','e');return;}
+    try{
+        const r=await fetch('/api/key/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({adminKey:aKey,type,days,label,count:parseInt(cnt),maxUsage})});
+        const d=await r.json();
+        if(d.ok){toast('Generated '+d.keys.length+' key(s)','s');listKeys();}
+        else toast(d.message||'FAILED','e');
+    }catch{toast('ERROR','e');}
+}
+
+async function listKeys(){
+    const aKey=document.getElementById('a-key').value.trim();
+    if(!aKey){toast('أدخل Admin Key','e');return;}
+    try{
+        const r=await fetch('/api/key/list',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({adminKey:aKey})});
+        const d=await r.json();
+        if(d.ok){
+            const c=document.getElementById('a-keys'); c.innerHTML='';
+            for(const k of d.keys){
+                const row=document.createElement('div'); row.className='k-row';
+                row.innerHTML=`<div><div class="k-txt" style="color:${k.active?'var(--text)':'var(--text2)'};">${k.key}</div><div class="k-meta">${k.type}·${k.remaining}·${k.usageCount}/${k.maxUsage}${k.label?' · '+k.label:''}</div></div>
+                <div style="display:flex;gap:4px;flex-shrink:0;">
+                    <button class="btn btn-s btn-sm" onclick="cpTxt('${k.key}')">CPY</button>
+                    ${k.active?`<button class="btn btn-sm" style="background:rgba(255,0,0,0.1);border:1px solid rgba(255,0,0,0.3);color:var(--red2);" onclick="revKey('${k.key}')">DEL</button>`:''}
+                </div>`;
+                c.appendChild(row);
+            }
+        }else toast(d.message||'FAILED','e');
+    }catch{toast('ERROR','e');}
+}
+
+async function revKey(key){
+    const aKey=document.getElementById('a-key').value.trim();
+    if(!confirm('Revoke: '+key))return;
+    try{
+        const r=await fetch('/api/key/revoke',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({adminKey:aKey,key})});
+        const d=await r.json();
+        if(d.ok){toast('Revoked','s');listKeys();}else toast(d.message||'FAILED','e');
+    }catch{toast('ERROR','e');}
+}
+
+async function blAdd(){
+    const aKey=document.getElementById('a-key').value.trim();
+    const domain=document.getElementById('bl-domain').value.trim();
+    if(!aKey){toast('أدخل Admin Key','e');return;}
+    if(!domain){toast('أدخل الدومين','e');return;}
+    try{
+        const r=await fetch('/api/bl/add',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({adminKey:aKey,domain})});
+        const d=await r.json();
+        if(d.ok){toast('Added: '+d.domain,'s');document.getElementById('bl-domain').value='';listBL();}
+        else toast(d.message||'FAILED','e');
+    }catch{toast('ERROR','e');}
+}
+
+async function listBL(){
+    const aKey=document.getElementById('a-key').value.trim();
+    if(!aKey){toast('أدخل Admin Key','e');return;}
+    try{
+        const r=await fetch('/api/bl/list',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({adminKey:aKey})});
+        const d=await r.json();
+        if(d.ok){
+            const c=document.getElementById('a-bl'); c.innerHTML='';
+            for(const dm of d.domains){
+                const row=document.createElement('div'); row.className='k-row';
+                row.innerHTML=`<span class="k-txt" style="color:var(--red2);">🚫 ${dm}</span>
+                <button class="btn btn-sm" style="background:rgba(255,0,0,0.1);border:1px solid rgba(255,0,0,0.3);color:var(--red2);" onclick="blRemove('${dm}')">DEL</button>`;
+                c.appendChild(row);
+            }
+        }else toast(d.message||'FAILED','e');
+    }catch{toast('ERROR','e');}
+}
+
+async function blRemove(domain){
+    const aKey=document.getElementById('a-key').value.trim();
+    if(!confirm('Remove from blacklist: '+domain))return;
+    try{
+        const r=await fetch('/api/bl/remove',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({adminKey:aKey,domain})});
+        const d=await r.json();
+        if(d.ok){toast('Removed','s');listBL();}else toast(d.message||'FAILED','e');
+    }catch{toast('ERROR','e');}
+}
+
+function cpTxt(text){navigator.clipboard.writeText(text).then(()=>toast('Copied','s'));}
+
+function switchAiTab(name, el){
+    document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(t=>t.classList.remove('active'));
+    el.classList.add('active');
+    document.getElementById('tab-'+name).classList.add('active');
+}
+
+async function genImage(){
+    const prompt=document.getElementById('img-prompt').value.trim();
+    if(!prompt){toast('أدخل وصف الصورة','e');return;}
+    const statusEl=document.getElementById('img-status');
+    const resultEl=document.getElementById('img-result');
+    statusEl.style.display='flex'; statusEl.className='sbar load';
+    statusEl.innerHTML='<div class="spin"></div> // GENERATING...';
+    resultEl.innerHTML='';
+    try{
+        const r=await fetch('/api/image',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({authKey:AUTH_KEY,prompt})});
+        const d=await r.json();
+        if(d.ok){
+            statusEl.className='sbar ok'; statusEl.innerHTML='// IMAGE READY';
+            resultEl.innerHTML=`<div class="img-result">
+                <img src="${d.imageUrl}" alt="generated" loading="lazy" onerror="this.parentElement.innerHTML='<div style=\\'padding:14px;color:var(--text2);font-size:11px;font-family:JetBrains Mono,monospace;\\'>// Error loading image -- try again</div>'">
+                <div style="display:flex;gap:7px;padding:9px;background:rgba(0,0,0,0.5);">
+                    <a class="btn btn-g btn-sm" href="${d.imageUrl}" target="_blank" download>⬇ DOWNLOAD</a>
+                    <button class="btn btn-s btn-sm" onclick="navigator.clipboard.writeText('${d.imageUrl}').then(()=>toast('URL Copied','s'))">CPY URL</button>
+                </div>
+            </div>`;
+        } else {
+            statusEl.className='sbar err'; statusEl.innerHTML='// ERROR: '+(d.message||'FAILED');
+        }
+    }catch(e){
+        statusEl.className='sbar err'; statusEl.innerHTML='// ERROR: '+e.message;
+    }
+}
+
+function aResize(el){el.style.height='auto';el.style.height=Math.min(el.scrollHeight,100)+'px';}
+function cKey(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMsg();}}
+function handleF(input){
+    for(const f of input.files){
+        attachedFiles.push(f);
+        const idx=attachedFiles.length-1;
+        const chip=document.createElement('div');chip.className='chip';chip.id='chip-'+idx;
+        chip.innerHTML=`📄 ${f.name.slice(0,20)} <span class="rm" onclick="rmF(${idx})">×</span>`;
+        document.getElementById('a-chips').appendChild(chip);
+    }
+    input.value='';
+}
+function rmF(idx){attachedFiles[idx]=null;const c=document.getElementById('chip-'+idx);if(c)c.remove();}
+
+function escH(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+
+function fmtBot(text){
+    let n=0;
+    let html=text.replace(/```(\w+)?\n([\s\S]*?)```/g,(_,lang,code)=>{
+        const id='cb_'+Date.now()+'_'+n++;
+        const extMap={python:'py',py:'py',javascript:'js',js:'js',typescript:'ts',ts:'ts',cpp:'cpp',c:'c',java:'java',html:'html',css:'css',bash:'sh',sh:'sh',go:'go',rust:'rs',lua:'lua',php:'php',sql:'sql',json:'json'};
+        const ext=extMap[(lang||'').toLowerCase()]||'txt';
+        const fname='code_lrz.'+ext;
+        return `<div class="code-blk">
+            <div class="code-hdr">
+                <span class="code-lang">${escH(lang||'code')}</span>
+                <div class="code-acts">
+                    <button class="btn btn-s btn-sm" onclick="cpCode('${id}')">CPY</button>
+                    <button class="btn btn-g btn-sm" onclick="dlCode('${id}','${encodeURIComponent(fname)}')">⬇ SAVE</button>
+                </div>
+            </div>
+            <pre class="code-pre" id="${id}">${escH(code)}</pre>
+        </div>`;
+    });
+    html=html.replace(/\*\*(.+?)\*\*/g,'<strong style="color:var(--red2);">$1</strong>');
+    html=html.replace(/🚫(.+)/g,'<span style="color:var(--red2);text-shadow:var(--neon2);">🚫$1</span>');
+    html=html.replace(/\n/g,'<br>');
+    return html;
+}
+
+function appendMsg(role,content){
+    const c=document.getElementById('chat-msgs');
+    const ex=c.querySelector('.typing-row');if(ex)ex.remove();
+    const w=document.createElement('div');w.className='msg '+role;
+    const av=document.createElement('div');av.className='m-av';av.textContent=role==='user'?'👤':'🤖';
+    const b=document.createElement('div');b.className='m-bub';
+    if(role==='bot')b.innerHTML=fmtBot(content);else b.textContent=content;
+    w.appendChild(av);w.appendChild(b);c.appendChild(w);c.scrollTop=c.scrollHeight;
+}
+function showTyping(){
+    const c=document.getElementById('chat-msgs');
+    const r=document.createElement('div');r.className='msg bot typing-row';
+    r.innerHTML='<div class="m-av">🤖</div><div class="m-bub"><div class="typing"><span></span><span></span><span></span></div></div>';
+    c.appendChild(r);c.scrollTop=c.scrollHeight;
+}
+function cpCode(id){const el=document.getElementById(id);if(!el)return;navigator.clipboard.writeText(el.innerText).then(()=>toast('Copied','s'));}
+async function dlCode(id,enc){
+    const el=document.getElementById(id);if(!el)return;
+    const fname=decodeURIComponent(enc);
+    try{
+        const r=await fetch('/api/download-code',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:el.innerText,filename:fname})});
+        const blob=await r.blob();const a=document.createElement('a');
+        a.href=URL.createObjectURL(blob);a.download=fname;a.click();URL.revokeObjectURL(a.href);
+        toast('Downloaded','s');
+    }catch{
+        const blob=new Blob([el.innerText],{type:'text/plain;charset=utf-8'});
+        const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fname;a.click();URL.revokeObjectURL(a.href);
+    }
+}
+
+async function sendMsg(){
+    if(isChatLoading)return;
+    const inp=document.getElementById('c-inp');
+    const msg=inp.value.trim();if(!msg)return;
+    isChatLoading=true;document.getElementById('s-btn').disabled=true;
+    inp.value='';inp.style.height='auto';
+    appendMsg('user',msg);showTyping();
+    const form=new FormData();
+    form.append('message',msg);form.append('authKey',AUTH_KEY);
+    form.append('history',JSON.stringify(chatHistory.slice(-10)));
+    for(const f of attachedFiles.filter(Boolean))form.append('files',f);
+    try{
+        const r=await fetch('/api/chat',{method:'POST',body:form});
+        const d=await r.json();
+        if(d.needKey){toast('Key expired','e');AUTH_KEY='';localStorage.removeItem('lrz_k');location.reload();return;}
+        if(d.ok){
+            chatHistory.push({role:'user',content:msg});
+            chatHistory.push({role:'assistant',content:d.reply});
+            if(chatHistory.length>20)chatHistory=chatHistory.slice(-20);
+            appendMsg('bot',d.reply);
+        }else appendMsg('bot','// ERROR: '+(d.message||'UNKNOWN'));
+    }catch{appendMsg('bot','// ERROR: CONNECTION_FAILED');}
+    attachedFiles=[];document.getElementById('a-chips').innerHTML='';
+    isChatLoading=false;document.getElementById('s-btn').disabled=false;
+}
+
+async function runUnpack(){
+    const url=document.getElementById('u-url').value.trim();
+    if(!url){toast('أدخل رابط الموقع','e');return;}
+    const btn=document.getElementById('u-btn');
+    const statusEl=document.getElementById('u-status');
+    const resultsEl=document.getElementById('u-results');
+    btn.disabled=true;btn.innerHTML='<div class="spin"></div>';
+    resultsEl.innerHTML='';statusEl.style.display='flex';
+    statusEl.className='sbar load';statusEl.innerHTML='<div class="spin"></div> // SCANNING TARGET...';
+    try{
+        const r=await fetch('/api/unpack',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url,authKey:AUTH_KEY})});
+        const d=await r.json();
+        if(d.needKey){toast('Key expired','e');return;}
+        if(d.blacklisted){
+            statusEl.className='sbar bl';
+            statusEl.innerHTML='🚫 BLACKLISTED — هذا الموقع محمي ومحظور الفك';
+            return;
+        }
+        if(!d.ok){statusEl.className='sbar err';statusEl.innerHTML='// ERROR: '+(d.message||'FAILED');return;}
+        statusEl.className='sbar ok';statusEl.innerHTML='// SCAN COMPLETE';
+        const s=d.summary;
+        const dl=document.createElement('div');dl.className='dl-box';
+        dl.innerHTML=`<div class="dl-name">📦 ${escH(d.zipName)}</div>
+            <a class="btn btn-g btn-sm" href="${d.downloadUrl}" download="${escH(d.zipName)}">⬇ DOWNLOAD</a>`;
+        resultsEl.appendChild(dl);
+        const sr=document.createElement('div');sr.className='stats-row';
+        const stats=[{l:'ASSETS',v:s.assetsDownloaded,c:'rbdg-b'},{l:'LINKS',v:s.linksFound,c:'rbdg-b'},{l:'WEBHOOKS',v:s.webhooks.length,c:'rbdg-r'},{l:'APIs',v:s.apiEndpoints.length,c:'rbdg-b'},{l:'EMAILS',v:s.emails.length,c:'rbdg-g'},{l:'IPs',v:s.ipAddresses.length,c:'rbdg-g'}];
+        for(const st of stats){const b=document.createElement('span');b.className='rbdg '+st.c;b.textContent=st.l+':'+st.v;sr.appendChild(b);}
+        resultsEl.appendChild(sr);
+        if(s.webhooks.length)addRCard('🔗 WEBHOOKS',s.webhooks,'wh',resultsEl);
+        if(s.apiEndpoints.length)addRCard('⚡ API_ENDPOINTS',s.apiEndpoints,'ap',resultsEl);
+        if(s.secrets&&s.secrets.length)addRCard('🔑 SECRETS',s.secrets,'sc',resultsEl);
+        if(s.emails.length)addRCard('📧 EMAILS',s.emails,'',resultsEl);
+        if(s.ipAddresses&&s.ipAddresses.length)addRCard('🌐 IPs',s.ipAddresses,'',resultsEl);
+        if(s.allLinks&&s.allLinks.length)addRCard('🔗 ALL_LINKS',s.allLinks.slice(0,100),'',resultsEl);
+    }catch(e){statusEl.className='sbar err';statusEl.innerHTML='// ERROR: '+e.message;}
+    finally{btn.disabled=false;btn.innerHTML='[ SCAN ]';}
+}
+
+function addRCard(title,items,cls,container){
+    const card=document.createElement('div');card.className='r-card';
+    card.innerHTML=`<div class="r-hdr" onclick="toggleRC(this)"><div class="r-title">${escH(title)} <span class="rbdg rbdg-r">${items.length}</span></div><span style="color:var(--text2);font-size:11px;">▼</span></div>
+    <div class="r-body">${items.map(item=>`<div class="r-item ${cls}" onclick="cpTxtI(this,'${encodeURIComponent(String(item))}')">${escH(String(item))}</div>`).join('')}</div>`;
+    container.appendChild(card);
+}
+function toggleRC(h){h.nextElementSibling.classList.toggle('open');}
+function cpTxtI(el,enc){
+    navigator.clipboard.writeText(decodeURIComponent(enc)).then(()=>{const o=el.style.background;el.style.background='rgba(0,255,65,0.12)';setTimeout(()=>el.style.background=o,400);});
+}
+</script>
+</body>
+</html>
